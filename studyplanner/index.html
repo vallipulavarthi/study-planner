@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student Dashboard & Time Table Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=1200&auto=format&fit=crop') no-repeat center/cover;
+      color: white;
+    }
+    .overlay {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 0;
+    }
+    .card {
+      position: relative; z-index: 2;
+      width: 480px;
+      padding: 20px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(15px);
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.3);
+      max-height: 95vh;
+      overflow-y: auto;
+    }
+    .header img { width: 60px; margin-bottom: 8px; }
+    .header h1 { font-size: 22px; font-weight: 600; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+    input, select {
+      width: 100%; padding: 8px; margin: 6px 0;
+      border: none; border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+    }
+    input { background: rgba(255,255,255,0.9); color: #333; }
+    input:focus { outline: none; box-shadow: 0 0 5px #4facfe; }
+
+    .btn {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      border: none; color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer; font-size: 13px; font-weight: 600;
+      margin: 5px;
+      transition: all 0.3s ease;
+    }
+    .btn:hover { transform: scale(1.05); box-shadow: 0 0 8px rgba(0,0,0,0.3); }
+
+    .remove-btn {
+      background: #e74c3c;
+      border: none; color: white;
+      padding: 4px 10px; border-radius: 12px;
+      cursor: pointer; font-size: 12px;
+      margin-left: 8px; transition: 0.3s;
+    }
+    .remove-btn:hover { background: #c0392b; }
+
+    ul { list-style: none; padding: 0; margin: 12px 0; text-align: left; font-size: 14px; }
+    li {
+      background: rgba(255,255,255,0.2);
+      margin: 4px 0; padding: 8px; border-radius: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .nav-btn {
+      background: #ffcc00; color: #000;
+      padding: 8px 16px; border-radius: 20px; border: none;
+      cursor: pointer; font-weight: 600; transition: 0.3s;
+    }
+    .nav-btn:hover { background: #f39c12; }
+
+    .page { display: none; }
+    .active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+    table {
+      width: 100%; border-collapse: collapse; margin-top: 15px;
+      background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden;
+    }
+    th, td { border: 1px solid rgba(255,255,255,0.2); padding: 10px; text-align: center; }
+    th { background: rgba(255,255,255,0.2); }
+  </style>
+</head>
+<body>
+  <div class="overlay"></div>
+  <div class="card page active" id="page1">
+    <div class="header">
+      <img src="https://img.icons8.com/fluency/96/open-book.png" alt="study icon">
+      <h1>Student Dashboard <img src="https://img.icons8.com/color/24/books.png" alt="books icon"></h1>
+    </div>
+
+    <h3>Add Task</h3>
+    <input type="text" id="taskName" placeholder="Task / Assignment Name">
+    <input type="text" id="taskSubject" placeholder="Subject">
+    <input type="date" id="taskDue">
+    <div class="toggle-container">
+      <span>Notify 1 day before</span>
+      <label class="switch">
+        <input type="checkbox" id="notifyToggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <button class="btn" onclick="addTask()">Add Task</button>
+
+    <ul id="taskList"></ul>
+
+    <h3>Pomodoro Timer</h3>
+    <p class="timer" id="timerDisplay">25:00</p>
+    <button class="btn" id="startStopBtn" onclick="toggleTimer()">Start</button>
+    <button class="btn" id="pauseBtn" onclick="pauseTimer()" style="display:none;">Pause</button>
+    <button class="btn" id="restartBtn" onclick="restartTimer()" style="display:none;">Restart</button>
+
+    <button class="nav-btn" onclick="showPage(2)">Next ➜</button>
+  </div>
+  <div class="card page" id="page2">
+    <h1>🕒 Time Table Generator</h1>
+    <input type="time" id="startTime" placeholder="Start Time">
+    <input type="time" id="endTime" placeholder="End Time">
+    <div id="subjectContainer"></div>
+    <button class="btn" onclick="addSubject()">+ Add Subject</button>
+    <button class="btn" onclick="generateTimeTable()">Generate Time Table</button>
+    <div id="output"></div>
+
+    <button class="nav-btn" onclick="showPage(1)">⬅ Back</button>
+  </div>
+
+  <script>
+    function showPage(num) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page' + num).classList.add('active');
+      document.body.style.backgroundImage = num === 2
+        ? "url('https://images.unsplash.com/photo-1503676260728-1c00da094a0b?q=80&w=1200&auto=format&fit=crop')"
+        : "url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=1200&auto=format&fit=crop')";
+    }
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    function saveTasks() { localStorage.setItem("tasks", JSON.stringify(tasks)); }
+    function renderTasks() {
+      const list = document.getElementById("taskList");
+      list.innerHTML = "";
+      tasks.forEach((t,i)=>{
+        const li=document.createElement("li");
+        li.innerHTML=`<div><strong>${t.name}</strong> (${t.subject}) - Due: ${t.due} ${t.notify?"<br><em>🔔 Reminder set for 1 day before</em>":""}</div>
+        <button class='remove-btn' onclick='removeTask(${i})'>Remove</button>`;
+        list.appendChild(li);
+      });
+    }
+    function addTask() {
+      const name=document.getElementById("taskName").value.trim();
+      const subject=document.getElementById("taskSubject").value.trim();
+      const due=document.getElementById("taskDue").value;
+      const notify=document.getElementById("notifyToggle").checked;
+      if(name&&subject&&due){
+        tasks.push({name,subject,due,notify}); saveTasks(); renderTasks();
+        document.getElementById("taskName").value="";
+        document.getElementById("taskSubject").value="";
+        document.getElementById("taskDue").value="";
+        document.getElementById("notifyToggle").checked=false;
+      } else alert("Please fill all fields.");
+    }
+    function removeTask(i){tasks.splice(i,1);saveTasks();renderTasks();}
+    renderTasks();
+    let timer; let running=false; let paused=false; let minutes=25; let seconds=0;
+    function updateDisplay(){document.getElementById("timerDisplay").textContent=`${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;}
+    function toggleTimer(){
+      const startStopBtn=document.getElementById("startStopBtn");
+      const pauseBtn=document.getElementById("pauseBtn");
+      const restartBtn=document.getElementById("restartBtn");
+      if(!running){
+        running=true; paused=false;
+        startStopBtn.textContent="Stop";
+        pauseBtn.style.display="inline-block"; restartBtn.style.display="inline-block";
+        timer=setInterval(()=>{
+          if(!paused){
+            if(seconds===0){
+              if(minutes===0){
+                clearInterval(timer); running=false;
+                startStopBtn.textContent="Start"; pauseBtn.style.display="none"; restartBtn.style.display="none";
+                alert("⏰ Time’s up! Take a 5-minute break."); minutes=25; seconds=0; updateDisplay(); return;
+              }
+              minutes--; seconds=59;
+            } else seconds--;
+            updateDisplay();
+          }
+        },1000);
+      } else {
+        clearInterval(timer); running=false;
+        startStopBtn.textContent="Start"; pauseBtn.style.display="none"; restartBtn.style.display="none";
+        minutes=25; seconds=0; updateDisplay();
+      }
+    }
+    function pauseTimer(){paused=!paused;document.getElementById("pauseBtn").textContent=paused?"Resume":"Pause";}
+    function restartTimer(){minutes=25;seconds=0;updateDisplay();}
+    updateDisplay();
+    function addSubject() {
+      const div = document.createElement("div");
+      div.classList.add("subject-row");
+      div.innerHTML = `
+        <input type="text" placeholder="Subject Name" class="subject-name">
+        <input type="text" placeholder="Topic" class="subject-topic">
+        <button class="remove-btn" onclick="this.parentElement.remove()">X</button>
+      `;
+      document.getElementById("subjectContainer").appendChild(div);
+    }
+
+    function generateTimeTable() {
+      const startTimeStr = document.getElementById("startTime").value;
+      const endTimeStr = document.getElementById("endTime").value;
+      const subjects = document.querySelectorAll(".subject-row");
+
+      if (!startTimeStr || !endTimeStr) return alert("Please enter start and end time.");
+      if (subjects.length === 0) return alert("Please add at least one subject.");
+
+      let startTime = new Date(`1970-01-01T${startTimeStr}:00`);
+      let endTime = new Date(`1970-01-01T${endTimeStr}:00`);
+
+      if (endTime <= startTime) return alert("End time must be after start time!");
+
+      let totalMinutes = (endTime - startTime) / 60000;
+      let slot = totalMinutes / subjects.length;
+
+      let html = "<table><tr><th>Subject</th><th>Topic</th><th>Start Time</th><th>End Time</th></tr>";
+
+      subjects.forEach(sub => {
+        const name = sub.querySelector(".subject-name").value.trim();
+        const topic = sub.querySelector(".subject-topic").value.trim();
+        if (!name || !topic) return;
+
+        let nextTime = new Date(startTime.getTime() + slot * 60000);
+        html += `<tr><td>${name}</td><td>${topic}</td><td>${startTime.toTimeString().slice(0,5)}</td><td>${nextTime.toTimeString().slice(0,5)}</td></tr>`;
+        startTime = nextTime;
+      });
+
+      html += "</table>";
+      document.getElementById("output").innerHTML = html;
+    }
+  </script>
+</body>
+</html>
